@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Матрица оценки</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --desk: #f3efea;
+      --paper: #fff5e9;
+      --ink: #211b17;
+      --muted: #594638;
+      --accent-ink: #a63b08;
+      --line: #ead7c8;
+      --gutter: clamp(28px, 6.1vw, 88px);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--desk);
+      color: var(--ink);
+      font: 400 1rem/1.55 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .playbook {
+      width: min(calc(100% - 64px), 1160px);
+      margin: 32px auto;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--paper);
+    }
+    :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 4px; }
+    #story-points {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      padding: clamp(45px, 6vw, 76px) var(--gutter) clamp(88px, 9vw, 116px);
+    }
+    .chapter-pattern {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      color: #b45523;
+      opacity: .16;
+      pointer-events: none;
+    }
+    .chapter-pattern span {
+      position: absolute;
+      border: 1.5px solid currentColor;
+      transform: rotate(var(--tilt, 0deg));
+    }
+    .chapter-pattern span::before, .chapter-pattern span::after {
+      position: absolute;
+      content: "";
+    }
+    .pattern-orange {
+      width: clamp(28px, 4vw, 48px);
+      aspect-ratio: 1.08;
+      border-radius: 46% 49% 48% 51%;
+    }
+    .pattern-orange::before {
+      top: -24%;
+      left: 49%;
+      width: 55%;
+      height: 26%;
+      border: 1px solid currentColor;
+      border-radius: 90% 0 90% 0;
+      transform: rotate(-15deg);
+    }
+    .pattern-orange::after {
+      bottom: 30%;
+      left: 24%;
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 4px 4px currentColor, 7px -1px currentColor;
+    }
+    .pattern-orange-top { --tilt: 20deg; top: 28px; right: 6%; }
+    .pattern-orange-bottom { --tilt: -27deg; bottom: 32px; left: 27%; }
+    .pattern-slice {
+      --tilt: -14deg;
+      right: -55px;
+      bottom: -102px;
+      width: clamp(156px, 22vw, 248px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+    }
+    .pattern-slice::before {
+      inset: 7%;
+      border: 1px solid currentColor;
+      border-radius: inherit;
+      background: repeating-conic-gradient(currentColor 0deg .55deg, transparent .8deg 45deg);
+    }
+    .pattern-wedge {
+      width: clamp(67px, 9vw, 114px);
+      aspect-ratio: 2;
+      border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    }
+    .pattern-wedge::before {
+      inset: 9% 5% 0;
+      border: 1px solid currentColor;
+      border-bottom: 0;
+      border-radius: inherit;
+      background: repeating-conic-gradient(from -90deg at 50% 100%, currentColor 0deg .9deg, transparent 1.2deg 30deg);
+    }
+    .pattern-wedge-left { --tilt: -26deg; bottom: 53px; left: -16px; }
+    .pattern-wedge-bottom { --tilt: 22deg; bottom: -5px; right: 29%; width: clamp(58px, 6.5vw, 86px); }
+    .pattern-leaf {
+      --tilt: 26deg;
+      bottom: 70px;
+      right: 17%;
+      width: clamp(28px, 4vw, 46px);
+      aspect-ratio: 2.15;
+      border-radius: 90% 0 90% 0;
+    }
+    .pattern-leaf::before {
+      inset: 48% 12% auto;
+      border-top: 1px solid currentColor;
+      transform: rotate(-18deg);
+    }
+    #sp-matrix-title {
+      margin: 0 0 16px;
+      font-size: clamp(1.47rem, 3.3vw, 2.19rem);
+      line-height: 1.15;
+      letter-spacing: -.04em;
+    }
+    .workflow-note { max-width: 68ch; margin: 0 0 22px; color: var(--muted); }
+    .sp-matrix {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fffaf4;
+    }
+    .sp-result {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 86px;
+      padding: 14px clamp(14px, 2.2vw, 24px);
+      background: #ffeddb;
+    }
+    .sp-result strong { display: block; }
+    .sp-result p { margin: 2px 0 0; color: var(--muted); font-size: .88rem; line-height: 1.35; }
+    .sp-score {
+      display: block;
+      flex: none;
+      min-width: 3.1em;
+      padding: 5px 9px;
+      border: 1px solid #edc6ab;
+      border-radius: 9px;
+      background: #fff9f1;
+      color: #8e340f;
+      font-size: clamp(1.32rem, 3.2vw, 2rem);
+      font-weight: 780;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .sp-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+    .sp-table col:first-child { width: 20%; }
+    .sp-table th, .sp-table td { border-top: 1px solid var(--line); border-right: 1px solid var(--line); }
+    .sp-table tr > :last-child { border-right: 0; }
+    .sp-table th {
+      padding: 9px 7px;
+      background: #fff7ed;
+      font-size: .76rem;
+      line-height: 1.25;
+      vertical-align: middle;
+      hyphens: auto;
+      overflow-wrap: anywhere;
+    }
+    .sp-table th:first-child { text-align: left; }
+    .sp-table th.is-axis { background: #ffdfc3; color: #703a20; }
+    .sp-table td { position: relative; padding: 0; text-align: center; }
+    .sp-table td[data-score="3"] { background: #fbecdb; }
+    .sp-table td[data-score="5"] { background: #fae5d0; }
+    .sp-table td[data-score="8"] { background: #f8dec4; }
+    .sp-table td[data-score="13"] { background: #f9d8bb; }
+    .sp-table td[data-score="21"] { background: #f7ceac; }
+    .sp-table td.is-axis::after {
+      position: absolute;
+      inset: 0;
+      background: #c66b2120;
+      content: '';
+      pointer-events: none;
+    }
+    .sp-table td button {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      min-height: 44px;
+      padding: 6px 0;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .sp-table td button:hover { box-shadow: inset 0 0 0 1px #c4754c; }
+    .sp-table td button:focus-visible { outline-offset: -3px; }
+    .sp-table td button[aria-pressed="true"] { background: #9d3c16; color: #fffaf4; }
+    .sp-table td button[aria-pressed="true"]:focus-visible { outline-color: #fffaf4; }
+    .sp-picker { display: none; }
+    .sp-picker-field { display: grid; gap: 5px; min-width: 0; }
+    .sp-picker label { color: var(--ink); font-size: .88rem; font-weight: 650; }
+    .sp-picker select {
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 6px 9px;
+      border: 1px solid #d8b397;
+      border-radius: 7px;
+      background: #fffdf9;
+      color: var(--ink);
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 400;
+    }
+    .sp-followup { max-width: 73ch; margin: 14px 0 0; color: var(--muted); }
+    .sp-followup strong { color: var(--ink); }
+    @media screen and (max-width: 900px) {
+      .sp-table { display: none; }
+      .sp-picker { display: grid; gap: 14px; padding: 16px; border-top: 1px solid var(--line); }
+    }
+    @media screen and (max-width: 760px) {
+      .playbook { width: calc(100% - 32px); margin: 16px auto; }
+    }
+    @media screen and (max-width: 480px) {
+      :root { --gutter: 22px; }
+      #story-points { padding-top: 35px; }
+      .pattern-orange-top { top: 24px; right: 9%; }
+      .pattern-orange-bottom { bottom: 19px; left: 26%; }
+      .pattern-wedge-left { bottom: 24px; }
+      .pattern-wedge-bottom { right: 38%; }
+      .pattern-leaf { bottom: 48px; right: 24%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="playbook" id="story-points">
+    <div class="chapter-pattern" aria-hidden="true">
+      <span class="pattern-orange pattern-orange-top"></span>
+      <span class="pattern-orange pattern-orange-bottom"></span>
+      <span class="pattern-slice"></span>
+      <span class="pattern-wedge pattern-wedge-left"></span>
+      <span class="pattern-wedge pattern-wedge-bottom"></span>
+      <span class="pattern-leaf"></span>
+    </div>
+    <section aria-labelledby="sp-matrix-title">
+      <h1 id="sp-matrix-title">Матрица оценки</h1>
+      <p class="workflow-note">Оцените ясность требований и объём работы. Число на пересечении — ориентир для обсуждения.</p>
+      <div class="sp-matrix">
+        <div class="sp-result" role="status" aria-atomic="true">
+          <div>
+            <strong>Ориентир для оценки</strong>
+            <p id="sp-selection">Вопросов нет · Правки в нескольких местах</p>
+          </div>
+          <span class="sp-score" id="sp-score">3 SP</span>
+        </div>
+        <div class="sp-picker">
+          <div class="sp-picker-field">
+            <label for="sp-requirements">Ясность требований</label>
+            <select id="sp-requirements">
+              <option value="0">Документация понятна</option>
+              <option value="1" selected>Вопросов нет</option>
+              <option value="2">Есть несколько вопросов</option>
+              <option value="3">Риски понятны</option>
+              <option value="4">Есть существенные риски</option>
+              <option value="5">Много открытых вопросов</option>
+              <option value="6">Требования расплывчаты</option>
+            </select>
+          </div>
+          <div class="sp-picker-field">
+            <label for="sp-complexity">Объём и сложность работы</label>
+            <select id="sp-complexity">
+              <option value="0">Минимальная правка</option>
+              <option value="1">Небольшое изменение</option>
+              <option value="2" selected>Правки в нескольких местах</option>
+              <option value="3">Типовая задача с несколькими проверками</option>
+              <option value="4">Изменения в нескольких компонентах</option>
+              <option value="5">Большой объём работы</option>
+              <option value="6">Объём трудно оценить</option>
+            </select>
+          </div>
+        </div>
+        <table class="sp-table" aria-label="Оценка задачи по ясности требований и объёму работы">
+          <colgroup><col><col span="7"></colgroup>
+          <thead>
+            <tr>
+              <th scope="col">Ясность требований</th>
+              <th scope="col">Минимальная правка</th>
+              <th scope="col">Небольшое изменение</th>
+              <th scope="col">Правки в нескольких местах</th>
+              <th scope="col">Типовая задача с несколькими проверками</th>
+              <th scope="col">Изменения в нескольких компонентах</th>
+              <th scope="col">Большой объём работы</th>
+              <th scope="col">Объём трудно оценить</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Документация понятна</th>
+              <td data-score="1"><button type="button" data-row="0" data-column="0" aria-pressed="false" tabindex="-1" aria-label="Документация понятна, Минимальная правка, 1 SP">1</button></td>
+              <td data-score="2"><button type="button" data-row="0" data-column="1" aria-pressed="false" tabindex="-1" aria-label="Документация понятна, Небольшое изменение, 2 SP">2</button></td>
+              <td data-score="3"><button type="button" data-row="0" data-column="2" aria-pressed="false" tabindex="-1" aria-label="Документация понятна, Правки в нескольких местах, 3 SP">3</button></td>
+              <td data-score="5"><button type="button" data-row="0" data-column="3" aria-pressed="false" tabindex="-1" aria-label="Документация понятна, Типовая задача с несколькими проверками, 5 SP">5</button></td>
+              <td data-score="8"><button type="button" data-row="0" data-column="4" aria-pressed="false" tabindex="-1" aria-label="Документация понятна, Изменения в нескольких компонентах, 8 SP">8</button></td>
+              <td data-score="13"><button type="button" data-row="0" data-column="5" aria-pressed="false" tabindex="-1" aria-label="Документация понятна, Большой объём работы, 13 SP">13</button></td>
+              <td data-score="21"><button type="button" data-row="0" data-column="6" aria-pressed="false" tabindex="-1" aria-label="Документация понятна, Объём трудно оценить, 21 SP">21</button></td>
+            </tr>
+            <tr>
+              <th scope="row">Вопросов нет</th>
+              <td data-score="1"><button type="button" data-row="1" data-column="0" aria-pressed="false" tabindex="-1" aria-label="Вопросов нет, Минимальная правка, 1 SP">1</button></td>
+              <td data-score="2"><button type="button" data-row="1" data-column="1" aria-pressed="false" tabindex="-1" aria-label="Вопросов нет, Небольшое изменение, 2 SP">2</button></td>
+              <td data-score="3"><button type="button" data-row="1" data-column="2" aria-pressed="true" tabindex="0" aria-label="Вопросов нет, Правки в нескольких местах, 3 SP">3</button></td>
+              <td data-score="5"><button type="button" data-row="1" data-column="3" aria-pressed="false" tabindex="-1" aria-label="Вопросов нет, Типовая задача с несколькими проверками, 5 SP">5</button></td>
+              <td data-score="8"><button type="button" data-row="1" data-column="4" aria-pressed="false" tabindex="-1" aria-label="Вопросов нет, Изменения в нескольких компонентах, 8 SP">8</button></td>
+              <td data-score="13"><button type="button" data-row="1" data-column="5" aria-pressed="false" tabindex="-1" aria-label="Вопросов нет, Большой объём работы, 13 SP">13</button></td>
+              <td data-score="21"><button type="button" data-row="1" data-column="6" aria-pressed="false" tabindex="-1" aria-label="Вопросов нет, Объём трудно оценить, 21 SP">21</button></td>
+            </tr>
+            <tr>
+              <th scope="row">Есть несколько вопросов</th>
+              <td data-score="3"><button type="button" data-row="2" data-column="0" aria-pressed="false" tabindex="-1" aria-label="Есть несколько вопросов, Минимальная правка, 3 SP">3</button></td>
+              <td data-score="3"><button type="button" data-row="2" data-column="1" aria-pressed="false" tabindex="-1" aria-label="Есть несколько вопросов, Небольшое изменение, 3 SP">3</button></td>
+              <td data-score="5"><button type="button" data-row="2" data-column="2" aria-pressed="false" tabindex="-1" aria-label="Есть несколько вопросов, Правки в нескольких местах, 5 SP">5</button></td>
+              <td data-score="5"><button type="button" data-row="2" data-column="3" aria-pressed="false" tabindex="-1" aria-label="Есть несколько вопросов, Типовая задача с несколькими проверками, 5 SP">5</button></td>
+              <td data-score="8"><button type="button" data-row="2" data-column="4" aria-pressed="false" tabindex="-1" aria-label="Есть несколько вопросов, Изменения в нескольких компонентах, 8 SP">8</button></td>
+              <td data-score="13"><button type="button" data-row="2" data-column="5" aria-pressed="false" tabindex="-1" aria-label="Есть несколько вопросов, Большой объём работы, 13 SP">13</button></td>
+              <td data-score="21"><button type="button" data-row="2" data-column="6" aria-pressed="false" tabindex="-1" aria-label="Есть несколько вопросов, Объём трудно оценить, 21 SP">21</button></td>
+            </tr>
+            <tr>
+              <th scope="row">Риски понятны</th>
+              <td data-score="5"><button type="button" data-row="3" data-column="0" aria-pressed="false" tabindex="-1" aria-label="Риски понятны, Минимальная правка, 5 SP">5</button></td>
+              <td data-score="5"><button type="button" data-row="3" data-column="1" aria-pressed="false" tabindex="-1" aria-label="Риски понятны, Небольшое изменение, 5 SP">5</button></td>
+              <td data-score="5"><button type="button" data-row="3" data-column="2" aria-pressed="false" tabindex="-1" aria-label="Риски понятны, Правки в нескольких местах, 5 SP">5</button></td>
+              <td data-score="5"><button type="button" data-row="3" data-column="3" aria-pressed="false" tabindex="-1" aria-label="Риски понятны, Типовая задача с несколькими проверками, 5 SP">5</button></td>
+              <td data-score="8"><button type="button" data-row="3" data-column="4" aria-pressed="false" tabindex="-1" aria-label="Риски понятны, Изменения в нескольких компонентах, 8 SP">8</button></td>
+              <td data-score="13"><button type="button" data-row="3" data-column="5" aria-pressed="false" tabindex="-1" aria-label="Риски понятны, Большой объём работы, 13 SP">13</button></td>
+              <td data-score="21"><button type="button" data-row="3" data-column="6" aria-pressed="false" tabindex="-1" aria-label="Риски понятны, Объём трудно оценить, 21 SP">21</button></td>
+            </tr>
+            <tr>
+              <th scope="row">Есть существенные риски</th>
+              <td data-score="8"><button type="button" data-row="4" data-column="0" aria-pressed="false" tabindex="-1" aria-label="Есть существенные риски, Минимальная правка, 8 SP">8</button></td>
+              <td data-score="8"><button type="button" data-row="4" data-column="1" aria-pressed="false" tabindex="-1" aria-label="Есть существенные риски, Небольшое изменение, 8 SP">8</button></td>
+              <td data-score="8"><button type="button" data-row="4" data-column="2" aria-pressed="false" tabindex="-1" aria-label="Есть существенные риски, Правки в нескольких местах, 8 SP">8</button></td>
+              <td data-score="8"><button type="button" data-row="4" data-column="3" aria-pressed="false" tabindex="-1" aria-label="Есть существенные риски, Типовая задача с несколькими проверками, 8 SP">8</button></td>
+              <td data-score="8"><button type="button" data-row="4" data-column="4" aria-pressed="false" tabindex="-1" aria-label="Есть существенные риски, Изменения в нескольких компонентах, 8 SP">8</button></td>
+              <td data-score="13"><button type="button" data-row="4" data-column="5" aria-pressed="false" tabindex="-1" aria-label="Есть существенные риски, Большой объём работы, 13 SP">13</button></td>
+              <td data-score="21"><button type="button" data-row="4" data-column="6" aria-pressed="false" tabindex="-1" aria-label="Есть существенные риски, Объём трудно оценить, 21 SP">21</button></td>
+            </tr>
+            <tr>
+              <th scope="row">Много открытых вопросов</th>
+              <td data-score="13"><button type="button" data-row="5" data-column="0" aria-pressed="false" tabindex="-1" aria-label="Много открытых вопросов, Минимальная правка, 13 SP">13</button></td>
+              <td data-score="13"><button type="button" data-row="5" data-column="1" aria-pressed="false" tabindex="-1" aria-label="Много открытых вопросов, Небольшое изменение, 13 SP">13</button></td>
+              <td data-score="13"><button type="button" data-row="5" data-column="2" aria-pressed="false" tabindex="-1" aria-label="Много открытых вопросов, Правки в нескольких местах, 13 SP">13</button></td>
+              <td data-score="13"><button type="button" data-row="5" data-column="3" aria-pressed="false" tabindex="-1" aria-label="Много открытых вопросов, Типовая задача с несколькими проверками, 13 SP">13</button></td>
+              <td data-score="13"><button type="button" data-row="5" data-column="4" aria-pressed="false" tabindex="-1" aria-label="Много открытых вопросов, Изменения в нескольких компонентах, 13 SP">13</button></td>
+              <td data-score="13"><button type="button" data-row="5" data-column="5" aria-pressed="false" tabindex="-1" aria-label="Много открытых вопросов, Большой объём работы, 13 SP">13</button></td>
+              <td data-score="21"><button type="button" data-row="5" data-column="6" aria-pressed="false" tabindex="-1" aria-label="Много открытых вопросов, Объём трудно оценить, 21 SP">21</button></td>
+            </tr>
+            <tr>
+              <th scope="row">Требования расплывчаты</th>
+              <td data-score="21"><button type="button" data-row="6" data-column="0" aria-pressed="false" tabindex="-1" aria-label="Требования расплывчаты, Минимальная правка, 21 SP">21</button></td>
+              <td data-score="21"><button type="button" data-row="6" data-column="1" aria-pressed="false" tabindex="-1" aria-label="Требования расплывчаты, Небольшое изменение, 21 SP">21</button></td>
+              <td data-score="21"><button type="button" data-row="6" data-column="2" aria-pressed="false" tabindex="-1" aria-label="Требования расплывчаты, Правки в нескольких местах, 21 SP">21</button></td>
+              <td data-score="21"><button type="button" data-row="6" data-column="3" aria-pressed="false" tabindex="-1" aria-label="Требования расплывчаты, Типовая задача с несколькими проверками, 21 SP">21</button></td>
+              <td data-score="21"><button type="button" data-row="6" data-column="4" aria-pressed="false" tabindex="-1" aria-label="Требования расплывчаты, Изменения в нескольких компонентах, 21 SP">21</button></td>
+              <td data-score="21"><button type="button" data-row="6" data-column="5" aria-pressed="false" tabindex="-1" aria-label="Требования расплывчаты, Большой объём работы, 21 SP">21</button></td>
+              <td data-score="21"><button type="button" data-row="6" data-column="6" aria-pressed="false" tabindex="-1" aria-label="Требования расплывчаты, Объём трудно оценить, 21 SP">21</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="sp-followup"><strong>При 13 или 21 SP</strong> проверяем, можно ли разделить задачу на части, которые можно выполнить отдельно. Если открытый вопрос влияет на реализацию, проясняем его в аналитике и возвращаемся к оценке.</p>
+    </section>
+  </main>
+  <script>
+    {
+      const matrix = document.querySelector('#story-points .sp-matrix');
+      const table = matrix.querySelector('.sp-table');
+      const rows = Array.from(table.tBodies[0].rows);
+      const columns = Array.from(table.tHead.rows[0].cells).slice(1);
+      const requirements = matrix.querySelector('#sp-requirements');
+      const complexity = matrix.querySelector('#sp-complexity');
+      const summary = matrix.querySelector('#sp-selection');
+      const result = matrix.querySelector('#sp-score');
+      const directions = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+
+      function selectEstimate(rowIndex, columnIndex) {
+        for (const [index, row] of rows.entries()) {
+          row.cells[0].classList.toggle('is-axis', index === rowIndex);
+          for (const col of columns.keys()) {
+            const cell = row.cells[col + 1];
+            const active = index === rowIndex && col === columnIndex;
+            const button = cell.querySelector('button');
+            cell.classList.toggle('is-axis', index === rowIndex || col === columnIndex);
+            button.setAttribute('aria-pressed', String(active));
+            button.tabIndex = active ? 0 : -1;
+          }
+        }
+        for (const [col, header] of columns.entries()) {
+          header.classList.toggle('is-axis', col === columnIndex);
+        }
+        requirements.value = rowIndex;
+        complexity.value = columnIndex;
+        summary.textContent = `${requirements.selectedOptions[0].textContent} · ${complexity.selectedOptions[0].textContent}`;
+        result.textContent = `${rows[rowIndex].cells[columnIndex + 1].dataset.score} SP`;
+      }
+
+      table.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (button) selectEstimate(Number(button.dataset.row), Number(button.dataset.column));
+      });
+      table.addEventListener('keydown', (event) => {
+        const step = directions[event.key];
+        if (!step || !event.target.matches('button')) return;
+        event.preventDefault();
+        const row = Math.max(0, Math.min(rows.length - 1, Number(event.target.dataset.row) + step[0]));
+        const column = Math.max(0, Math.min(columns.length - 1, Number(event.target.dataset.column) + step[1]));
+        selectEstimate(row, column);
+        rows[row].cells[column + 1].querySelector('button').focus();
+      });
+      for (const picker of [requirements, complexity]) {
+        picker.addEventListener('change', () => selectEstimate(Number(requirements.value), Number(complexity.value)));
+      }
+      selectEstimate(Number(requirements.value), Number(complexity.value));
+    }
+  </script>
+</body>
+</html>
